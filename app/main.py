@@ -1,6 +1,6 @@
+import ast
 from flask import Flask, request, jsonify
 from app.database import get_user, init_db
-import sqlite3
 
 app = Flask(__name__)
 
@@ -21,8 +21,12 @@ def user(user_id):
 @app.route("/eval")
 def run_eval():
     expr = request.args.get("expr", "")
-    result = eval(expr)   # ⚠️ 危險：直接 eval 使用者輸入（教學用途）
-    return jsonify({"result": str(result)})
+    try:
+        # 使用 ast.literal_eval 替代 eval，僅允許解析安全的 Python 資料結構（如字串、數值、串列）
+        result = ast.literal_eval(expr)
+        return jsonify({"result": str(result)})
+    except (ValueError, SyntaxError):
+        return jsonify({"error": "Invalid input"}), 400
 
 
 @app.route("/health")
